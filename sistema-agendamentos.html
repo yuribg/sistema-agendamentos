@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Agendamentos</title>
+  <!-- Fontes Noto Sans e Lato -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              dark: '#086357',
+              DEFAULT: '#009485',
+              light: '#e6f5f3',
+            },
+            accent: {
+              gold: '#FFCA00',
+              amber: '#F39300',
+              soft: '#fff8e1',
+            },
+            neutral: {
+              border: '#D8D9DB',
+              bg: '#F4F5F6',
+            }
+          },
+          fontFamily: {
+            sans: ['"Noto Sans"', '"Lato"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Noto Sans', 'Lato', sans-serif;
+      background-color: #F4F5F6;
+      color: #1f2937;
+    }
+    .tab-active {
+      border-bottom: 3px solid #FFCA00;
+      color: #ffffff;
+      font-weight: 700;
+      background-color: rgba(255, 255, 255, 0.08);
+    }
+    .sector-card-active {
+      border-color: #086357 !important;
+      background-color: #e6f5f3 !important;
+      box-shadow: 0 4px 12px rgba(8, 99, 87, 0.12);
+    }
+    .slot-btn {
+      transition: all 0.15s ease;
+    }
+    .slot-btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.65;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Cabeçalho Institucional -->
+  <header class="bg-brand-dark text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between py-3 gap-2">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-lg bg-accent-gold text-brand-dark flex items-center justify-center font-black text-xl shadow-sm">
+            S
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold leading-tight tracking-tight">Sistema de Agendamentos</h1>
+            <p class="text-xs text-teal-100">Gestão por Evento • Setores, Profissionais e Salas</p>
+          </div>
+        </div>
+        <!-- Seletor Rápido de Evento no Topo -->
+        <div class="flex items-center gap-2 bg-brand/60 px-3 py-1.5 rounded-lg border border-white/15">
+          <label for="globalEventSelect" class="text-xs font-medium text-teal-100 whitespace-nowrap">Evento ativo:</label>
+          <select id="globalEventSelect" class="bg-transparent text-white text-sm font-semibold focus:outline-none cursor-pointer">
+            <!-- Preenchido via JS -->
+          </select>
+        </div>
+      </div>
+
+      <!-- Navegação por Abas -->
+      <nav class="flex space-x-1 sm:space-x-2 overflow-x-auto" aria-label="Navegação Principal">
+        <button data-tab="novo" class="nav-tab tab-active px-4 py-2.5 text-sm font-medium text-teal-100 hover:text-white rounded-t-lg whitespace-nowrap transition">
+          + Novo Agendamento
+        </button>
+        <button data-tab="agenda" class="nav-tab px-4 py-2.5 text-sm font-medium text-teal-100 hover:text-white rounded-t-lg whitespace-nowrap transition">
+          📅 Agenda (<span id="navBadgeCount">0</span>)
+        </button>
+        <button data-tab="config" class="nav-tab px-4 py-2.5 text-sm font-medium text-teal-100 hover:text-white rounded-t-lg whitespace-nowrap transition">
+          ⚙️ Eventos & Configuração
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Container Principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- Notificação Toast (sem usar alert) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Modal de Confirmação Customizado (sem usar confirm) -->
+    <div id="confirmModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+      <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6 border border-neutral-border">
+        <h3 id="confirmModalTitle" class="text-lg font-bold text-gray-900 mb-2">Confirmar ação</h3>
+        <p id="confirmModalMessage" class="text-sm text-gray-600 mb-6">Tem certeza que deseja continuar?</p>
+        <div class="flex justify-end gap-3">
+          <button id="confirmModalCancel" class="px-4 py-2 rounded-lg border border-neutral-border text-sm font-medium text-gray-700 hover:bg-gray-100 transition">
+            Cancelar
+          </button>
+          <button id="confirmModalOk" class="px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-semibold hover:bg-red-700 transition">
+            Confirmar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= ABA 1: NOVO AGENDAMENTO ================= -->
+    <section id="tab-novo" class="tab-panel space-y-6">
+      <div class="bg-white rounded-xl shadow-sm border border-neutral-border p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-neutral-border pb-4 mb-5 gap-2">
+          <div>
+            <h2 class="text-xl font-bold text-brand-dark">Novo Agendamento</h2>
+            <p class="text-sm text-gray-500">Selecione o setor, procedimento, profissional, sala e um horário livre.</p>
+          </div>
+          <div class="inline-flex items-center gap-2 bg-accent-soft border border-accent-gold/60 px-3.5 py-2 rounded-lg">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-600">Valor do Atendimento:</span>
+            <span id="displayPrice" class="text-lg font-black text-brand-dark">R$ 0,00</span>
+          </div>
+        </div>
+
+        <form id="bookingForm" class="space-y-6">
+          <!-- Passo 1: Evento & Setor -->
+          <div>
+            <label class="block text-sm font-bold text-gray-700 mb-2.5">1. Escolha o Setor de Atendimento</label>
+            <div id="sectorCardsContainer" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <!-- Cartões de setor gerados via JS -->
+            </div>
+          </div>
+
+          <!-- Passo 2: Procedimento, Profissional e Sala -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-neutral-bg/60 p-4 rounded-xl border border-neutral-border">
+            <div>
+              <label for="bookingProcedure" class="block text-sm font-bold text-gray-700 mb-1.5">2. Procedimento</label>
+              <select id="bookingProcedure" required class="w-full rounded-lg border border-neutral-border bg-white px-3 py-2.5 text-sm focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none">
+                <option value="">Selecione o setor primeiro</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="bookingProfessional" class="block text-sm font-bold text-gray-700 mb-1.5">3. Profissional</label>
+              <select id="bookingProfessional" required class="w-full rounded-lg border border-neutral-border bg-white px-3 py-2.5 text-sm focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none">
+                <option value="">Selecione o setor primeiro</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="bookingRoom" class="block text-sm font-bold text-gray-700 mb-1.5">4. Sala / Local</label>
+              <select id="bookingRoom" required class="w-full rounded-lg border border-neutral-border bg-white px-3 py-2.5 text-sm focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none">
+                <option value="">Selecione o setor primeiro</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Passo 3: Data e Grade de Horários -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-4 space-y-2">
+              <label class="block text-sm font-bold text-gray-700">5. Data do Atendimento</label>
+              <div id="dateButtonsContainer" class="grid grid-cols-2 gap-2">
+                <!-- Botões de data gerados via JS -->
+              </div>
+              <input type="hidden" id="bookingDate" required />
+            </div>
+
+            <div class="lg:col-span-8 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="block text-sm font-bold text-gray-700">6. Horário Disponível (30 min)</label>
+                <div class="flex items-center gap-3 text-xs text-gray-500">
+                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-brand inline-block"></span> Livre</span>
+                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-400 inline-block"></span> Ocupado</span>
+                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-accent-amber inline-block"></span> Selecionado</span>
+                </div>
+              </div>
+              <div id="timeSlotsContainer" class="bg-neutral-bg/60 p-4 rounded-xl border border-neutral-border min-h-[112px]">
+                <p class="text-sm text-gray-500">Selecione um setor, profissional, sala e data para visualizar os horários.</p>
+              </div>
+              <input type="hidden" id="bookingTime" required />
+            </div>
+          </div>
+
+          <!-- Passo 4: Dados do Cliente -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-neutral-border pt-5">
+            <div>
+              <label for="clientName" class="block text-sm font-bold text-gray-700 mb-1.5">Nome do Cliente *</label>
+              <input type="text" id="clientName" required placeholder="Ex.: Maria Oliveira" class="w-full rounded-lg border border-neutral-border px-3 py-2.5 text-sm focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none" />
+            </div>
+            <div>
+              <label for="clientPhone" class="block text-sm font-bold text-gray-700 mb-1.5">Telefone / WhatsApp</label>
+              <input type="tel" id="clientPhone" placeholder="(61) 99999-9999" class="w-full rounded-lg border border-neutral-border px-3 py-2.5 text-sm focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none" />
+            </div>
+            <div>
+              <label for="clientNotes" class="block text-sm font-bold text-gray-700 mb-1.5">Observações</label>
+              <input type="text" id="clientNotes" placeholder="Opcional (ex.: alergias, preferência)" class="w-full rounded-lg border border-neutral-border px-3 py-2.5 text-sm focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none" />
+            </div>
+          </div>
+
+          <!-- Confirmação de pagamento -->
+          <div class="border-t border-neutral-border pt-5">
+            <h3 class="text-sm font-bold text-gray-700 mb-3">Confirmação de Pagamento</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+              <div>
+                <label for="paymentMethod" class="block text-sm font-bold text-gray-700 mb-1.5">Forma de pagamento *</label>
+                <select id="paymentMethod" required class="w-full rounded-lg border border-neutral-border bg-white px-3 py-2.5 text-sm focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none">
+                  <option value="">Selecione a forma de pagamento</option>
+                  <option value="Pix">Pix</option>
+                  <option value="Cartão">Cartão</option>
+                  <option value="Dinheiro">Dinheiro</option>
+                  <option value="Transferência">Transferência</option>
+                </select>
+              </div>
+              <label class="flex items-start gap-3 rounded-lg border border-accent-gold/60 bg-accent-soft px-4 py-3 cursor-pointer">
+                <input type="checkbox" id="paymentConfirmed" required class="mt-0.5 h-4 w-4 accent-brand-dark" />
+                <span class="text-sm font-semibold text-gray-700">Confirmo que o pagamento foi realizado. O agendamento só será confirmado após esta confirmação.</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Ações -->
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
+            <div id="conflictWarning" class="text-sm font-medium text-red-600 hidden"></div>
+            <div class="flex gap-3 sm:ml-auto">
+              <button type="button" id="btnClearForm" class="px-5 py-2.5 rounded-lg border border-neutral-border text-sm font-semibold text-gray-700 hover:bg-gray-100 transition">
+                Limpar
+              </button>
+              <button type="submit" class="px-6 py-2.5 rounded-lg bg-brand-dark text-white text-sm font-bold hover:bg-brand shadow-sm transition flex items-center gap-2">
+                <span>Confirmar Agendamento</span>
+                <span class="bg-accent-gold text-brand-dark text-xs px-2 py-0.5 rounded font-black" id="btnSubmitPrice">R$ 0,00</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ================= ABA 2: AGENDA ================= -->
+    <section id="tab-agenda" class="tab-panel hidden space-y-6">
+      <!-- Cards de Resumo Financeiro e Operacional -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white rounded-xl border border-neutral-border p-4 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold text-gray-500 uppercase">Atendimentos Filtrados</p>
+            <p id="summaryCount" class="text-2xl font-black text-brand-dark mt-1">0</p>
+          </div>
+          <div class="w-11 h-11 rounded-lg bg-brand-light text-brand-dark flex items-center justify-center text-xl">📋</div>
+        </div>
+        <div class="bg-white rounded-xl border border-neutral-border p-4 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold text-gray-500 uppercase">Valor Total (Previsto / Ativo)</p>
+            <p id="summaryTotal" class="text-2xl font-black text-brand-dark mt-1">R$ 0,00</p>
+          </div>
+          <div class="w-11 h-11 rounded-lg bg-accent-soft text-accent-amber flex items-center justify-center text-xl">💰</div>
+        </div>
+        <div class="bg-white rounded-xl border border-neutral-border p-4 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold text-gray-500 uppercase">Realizados</p>
+            <p id="summaryCompleted" class="text-2xl font-black text-emerald-700 mt-1">0</p>
+          </div>
+          <div class="w-11 h-11 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center text-xl">✅</div>
+        </div>
+      </div>
+
+      <!-- Filtros e Exportação -->
+      <div class="bg-white rounded-xl border border-neutral-border p-5 shadow-sm space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
+            <div>
+              <label for="filterDate" class="block text-xs font-bold text-gray-600 mb-1">Filtrar por Data</label>
+              <select id="filterDate" class="w-full rounded-lg border border-neutral-border px-3 py-2 text-sm focus:border-brand outline-none">
+                <option value="">Todas as datas</option>
+              </select>
+            </div>
+            <div>
+              <label for="filterSector" class="block text-xs font-bold text-gray-600 mb-1">Filtrar por Setor</label>
+              <select id="filterSector" class="w-full rounded-lg border border-neutral-border px-3 py-2 text-sm focus:border-brand outline-none">
+                <option value="">Todos os setores</option>
+              </select>
+            </div>
+            <div>
+              <label for="filterProfessional" class="block text-xs font-bold text-gray-600 mb-1">Filtrar por Profissional</label>
+              <select id="filterProfessional" class="w-full rounded-lg border border-neutral-border px-3 py-2 text-sm focus:border-brand outline-none">
+                <option value="">Todos os profissionais</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button id="btnExportCSV" class="px-3.5 py-2 rounded-lg border border-brand text-brand-dark bg-brand-light text-sm font-semibold hover:bg-brand hover:text-white transition">
+              Exportar CSV
+            </button>
+            <button id="btnExportJSON" class="px-3.5 py-2 rounded-lg border border-neutral-border text-gray-700 bg-white text-sm font-semibold hover:bg-gray-100 transition">
+              Exportar JSON
+            </button>
+          </div>
+        </div>
+
+        <!-- Tabela Responsiva -->
+        <div class="overflow-x-auto border border-neutral-border rounded-lg">
+          <table class="min-w-full divide-y divide-neutral-border text-sm">
+            <thead class="bg-brand-dark text-white">
+              <tr>
+                <th class="px-4 py-3 text-left font-semibold whitespace-nowrap">Data / Hora</th>
+                <th class="px-4 py-3 text-left font-semibold whitespace-nowrap">Cliente</th>
+                <th class="px-4 py-3 text-left font-semibold whitespace-nowrap">Setor / Procedimento</th>
+                <th class="px-4 py-3 text-left font-semibold whitespace-nowrap">Profissional / Sala</th>
+                <th class="px-4 py-3 text-right font-semibold whitespace-nowrap">Valor</th>
+                <th class="px-4 py-3 text-center font-semibold whitespace-nowrap">Pagamento</th>
+                <th class="px-4 py-3 text-center font-semibold whitespace-nowrap">Status</th>
+                <th class="px-4 py-3 text-right font-semibold whitespace-nowrap">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="appointmentsTableBody" class="divide-y divide-neutral-border bg-white">
+              <!-- Linhas via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ABA 3: EVENTOS & CONFIGURAÇÃO ================= -->
+    <section id="tab-config" class="tab-panel hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white p-5 rounded-xl border border-neutral-border shadow-sm">
+        <div>
+          <h2 class="text-xl font-bold text-brand-dark">Eventos & Configuração</h2>
+          <p class="text-sm text-gray-500">Gerencie eventos, datas, setores, procedimentos (com valor), profissionais e salas.</p>
+        </div>
+        <button id="btnResetDemoData" class="px-4 py-2 rounded-lg bg-accent-soft border border-accent-amber text-amber-900 text-sm font-bold hover:bg-accent-gold transition whitespace-nowrap">
+          ↺ Resetar Dados de Exemplo
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Coluna Esquerda: Criar Novo Evento -->
+        <div class="lg:col-span-4 space-y-6">
+          <div class="bg-white rounded-xl border border-neutral-border p-5 shadow-sm">
+            <h3 class="text-base font-bold text-brand-dark mb-3">Cadastrar Novo Evento</h3>
+            <form id="newEventForm" class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-gray-600 mb-1">Nome do Evento *</label>
+                <input type="text" id="newEventName" required placeholder="Ex.: Carnaval 2027" class="w-full rounded-lg border border-neutral-border px-3 py-2 text-sm focus:border-brand outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-gray-600 mb-1">Datas (separadas por vírgula, YYYY-MM-DD) *</label>
+                <input type="text" id="newEventDates" required placeholder="2027-02-06, 2027-02-07" class="w-full rounded-lg border border-neutral-border px-3 py-2 text-sm focus:border-brand outline-none" />
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-lg bg-brand-dark text-white text-sm font-bold hover:bg-brand transition">
+                Criar Evento (com setores padrão)
+              </button>
+            </form>
+          </div>
+
+          <div class="bg-brand-light/70 rounded-xl border border-brand/30 p-5">
+            <h3 class="text-sm font-bold text-brand-dark mb-1">Arquitetura Pronta para API REST</h3>
+            <p class="text-xs text-gray-700 leading-relaxed">
+              Toda a persistência passa pela classe assíncrona <code class="bg-white px-1 py-0.5 rounded border text-brand-dark font-mono">ApiService</code>. Para conectar ao seu backend futuramente, basta substituir as chamadas ao <code class="bg-white px-1 py-0.5 rounded border font-mono">localStorage</code> por <code class="bg-white px-1 py-0.5 rounded border font-mono">fetch()</code>.
+            </p>
+          </div>
+        </div>
+
+        <!-- Coluna Direita: Configuração do Evento Ativo -->
+        <div class="lg:col-span-8 bg-white rounded-xl border border-neutral-border p-5 shadow-sm space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-neutral-border pb-3 gap-2">
+            <div>
+              <span class="text-xs font-semibold uppercase text-gray-500">Editando disponibilidade do evento</span>
+              <h3 id="configEventTitle" class="text-lg font-bold text-brand-dark">Ano Novo</h3>
+            </div>
+            <div id="configEventDates" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- Adicionar Recurso ao Setor do Evento Ativo -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Profissional -->
+            <form id="addProfForm" class="bg-neutral-bg p-3.5 rounded-lg border border-neutral-border space-y-2">
+              <h4 class="text-xs font-bold text-brand-dark uppercase">+ Profissional</h4>
+              <select id="addProfSector" class="w-full rounded border border-neutral-border bg-white px-2 py-1.5 text-xs"></select>
+              <input type="text" id="addProfName" required placeholder="Nome do profissional" class="w-full rounded border border-neutral-border bg-white px-2 py-1.5 text-xs" />
+              <button type="submit" class="w-full py-1.5 rounded bg-brand text-white text-xs font-bold hover:bg-brand-dark transition">Adicionar</button>
+            </form>
+
+            <!-- Sala / Local -->
+            <form id="addRoomForm" class="bg-neutral-bg p-3.5 rounded-lg border border-neutral-border space-y-2">
+              <h4 class="text-xs font-bold text-brand-dark uppercase">+ Sala / Local</h4>
+              <select id="addRoomSector" class="w-full rounded border border-neutral-border bg-white px-2 py-1.5 text-xs"></select>
+              <input type="text" id="addRoomName" required placeholder="Ex.: Sala Spa 4" class="w-full rounded border border-neutral-border bg-white px-2 py-1.5 text-xs" />
+              <button type="submit" class="w-full py-1.5 rounded bg-brand text-white text-xs font-bold hover:bg-brand-dark transition">Adicionar</button>
+            </form>
+
+            <!-- Procedimento -->
+            <form id="addProcForm" class="bg-neutral-bg p-3.5 rounded-lg border border-neutral-border space-y-2">
+              <h4 class="text-xs font-bold text-brand-dark uppercase">+ Procedimento</h4>
+              <select id="addProcSector" class="w-full rounded border border-neutral-border bg-white px-2 py-1.5 text-xs"></select>
+              <div class="flex gap-1.5">
+                <input type="text" id="addProcName" required placeholder="Nome" class="w-2/3 rounded border border-neutral-border bg-white px-2 py-1.5 text-xs" />
+                <input type="number" id="addProcPrice" required min="0" step="0.01" placeholder="R$" class="w-1/3 rounded border border-neutral-border bg-white px-2 py-1.5 text-xs" />
+              </div>
+              <button type="submit" class="w-full py-1.5 rounded bg-brand text-white text-xs font-bold hover:bg-brand-dark transition">Adicionar</button>
+            </form>
+          </div>
+
+          <!-- Lista detalhada dos setores do evento ativo -->
+          <div id="configSectorsList" class="space-y-4">
+            <!-- Preenchido via JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-white border-t border-neutral-border py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-gray-500 gap-2">
+      <span>Sistema de Agendamentos • Persistência local (localStorage)</span>
+      <span>Pronto para integração REST API</span>
+    </div>
+  </footer>
+
+  <!-- ================= JAVASCRIPT ================= -->
+  <script>
+    /**
+     * =========================================================================
+     * DADOS INICIAIS (SEED) - EVENTO DE ANO NOVO
+     * =========================================================================
+     */
+    const STORAGE_KEYS = {
+      EVENTS: 'agendamentos_events_v1',
+      APPOINTMENTS: 'agendamentos_appointments_v1',
+      ACTIVE_EVENT_ID: 'agendamentos_active_event_v1',
+    };
+
+    const DEFAULT_TIME_SLOTS = [
+      '10:00', '10:30', '11:00', '11:30',
+      '15:00', '15:30', '16:00', '16:30', '17:00', '17:30'
+    ];
+
+    function createDefaultSectors() {
+      return [
+        {
+          id: 'seraphis',
+          name: 'Clínica Seraphis',
+          subtitle: 'Medicina',
+          icon: '🩺',
+          procedures: [
+            { id: 'proc-med', name: 'Consulta Médica', price: 300.00, duration: 30 }
+          ],
+          professionals: [
+            { id: 'prof-luiz', name: 'Dr Luiz Fernando' },
+            { id: 'prof-maysa', name: 'Maysa' }
+          ],
+          rooms: [
+            { id: 'room-c1', name: 'Consultório 1' },
+            { id: 'room-c2', name: 'Consultório 2' }
+          ]
+        },
+        {
+          id: 'spa',
+          name: 'Spa',
+          subtitle: 'Fisioterapia e Massagem',
+          icon: '💆',
+          procedures: [
+            { id: 'proc-fisio', name: 'Fisioterapia', price: 150.00, duration: 30 },
+            { id: 'proc-mass', name: 'Massagem', price: 150.00, duration: 30 }
+          ],
+          professionals: [
+            { id: 'prof-keila', name: 'Keila' },
+            { id: 'prof-bethania', name: 'Bethânia' },
+            { id: 'prof-conceicao', name: 'Conceição' }
+          ],
+          rooms: [
+            { id: 'room-s1', name: 'Sala Spa 1' },
+            { id: 'room-s2', name: 'Sala Spa 2' },
+            { id: 'room-s3', name: 'Sala Spa 3' }
+          ]
+        },
+        {
+          id: 'salao',
+          name: 'Salão de Beleza',
+          subtitle: 'Cabelo, Pé e Mão',
+          icon: '💇',
+          procedures: [
+            { id: 'proc-cabelo', name: 'Cabelo', price: 100.00, duration: 30 },
+            { id: 'proc-pemao', name: 'Pé e Mão', price: 60.00, duration: 30 }
+          ],
+          professionals: [
+            { id: 'prof-sara', name: 'Sara' },
+            { id: 'prof-fulana', name: 'Fulana (mock)' },
+            { id: 'prof-beltrana', name: 'Beltrana (mock)' }
+          ],
+          rooms: [
+            { id: 'room-b1', name: 'Cadeira Salão 1' },
+            { id: 'room-b2', name: 'Cadeira Salão 2' }
+          ]
+        }
+      ];
+    }
+
+    function createSeedEvents() {
+      return [
+        {
+          id: 'evt-ano-novo',
+          name: 'Ano Novo',
+          dates: ['2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03'],
+          timeSlots: [...DEFAULT_TIME_SLOTS],
+          sectors: createDefaultSectors()
+        }
+      ];
+    }
+
+    /**
+     * =========================================================================
+     * CAMADA DE SERVIÇO MOCKADA (Pronta para substituição por API REST / fetch)
+     * =========================================================================
+     */
+    const ApiService = {
+      async getEvents() {
+        // Futuramente: return fetch('/api/events').then(r => r.json());
+        const raw = localStorage.getItem(STORAGE_KEYS.EVENTS);
+        if (!raw) {
+          const seed = createSeedEvents();
+          localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(seed));
+          return seed;
+        }
+        return JSON.parse(raw);
+      },
+
+      async saveEvents(events) {
+        // Futuramente: return fetch('/api/events', { method: 'PUT', body: JSON.stringify(events) });
+        localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(events));
+        return events;
+      },
+
+      async getAppointments(eventId = null) {
+        // Futuramente: return fetch(`/api/appointments?eventId=${eventId}`).then(r => r.json());
+        const raw = localStorage.getItem(STORAGE_KEYS.APPOINTMENTS);
+        const list = raw ? JSON.parse(raw) : [];
+        return eventId ? list.filter(a => a.eventId === eventId) : list;
+      },
+
+      async saveAppointment(appointment) {
+        // Futuramente: return fetch('/api/appointments', { method: 'POST', body: JSON.stringify(appointment) }).then(r => r.json());
+        const all = await this.getAppointments();
+        const newItem = {
+          ...appointment,
+          id: appointment.id || 'ag-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          status: appointment.paymentConfirmed ? (appointment.status || 'Confirmado') : 'Aguardando pagamento',
+          createdAt: new Date().toISOString()
+        };
+        all.push(newItem);
+        localStorage.setItem(STORAGE_KEYS.APPOINTMENTS, JSON.stringify(all));
+        return newItem;
+      },
+
+      async updateAppointmentStatus(id, status) {
+        // Futuramente: return fetch(`/api/appointments/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
+        const all = await this.getAppointments();
+        const idx = all.findIndex(a => a.id === id);
+        if (idx !== -1) {
+          if ((status === 'Confirmado' || status === 'Realizado') && !all[idx].paymentConfirmed) {
+            return null;
+          }
+          all[idx].status = status;
+          localStorage.setItem(STORAGE_KEYS.APPOINTMENTS, JSON.stringify(all));
+          return all[idx];
+        }
+        return null;
+      },
+
+      async confirmAppointmentPayment(id, method) {
+        const all = await this.getAppointments();
+        const idx = all.findIndex(a => a.id === id);
+        if (idx !== -1) {
+          all[idx].paymentConfirmed = true;
+          all[idx].paymentConfirmedAt = new Date().toISOString();
+          all[idx].paymentMethod = method || all[idx].paymentMethod || '';
+          all[idx].status = 'Confirmado';
+          localStorage.setItem(STORAGE_KEYS.APPOINTMENTS, JSON.stringify(all));
+          return all[idx];
+        }
+        return null;
+      },
+
+      async deleteAppointment(id) {
+        // Futuramente: return fetch(`/api/appointments/${id}`, { method: 'DELETE' });
+        const all = await this.getAppointments();
+        const filtered = all.filter(a => a.id !== id);
+        localStorage.setItem(STORAGE_KEYS.APPOINTMENTS, JSON.stringify(filtered));
+        return true;
+      },
+
+      async resetAllData() {
+        const seed = createSeedEvents();
+        localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(seed));
+        localStorage.setItem(STORAGE_KEYS.APPOINTMENTS, JSON.stringify([]));
+        localStorage.setItem(STORAGE_KEYS.ACTIVE_EVENT_ID, seed[0].id);
+        return seed;
+      }
+    };
+
+    /**
+     * =========================================================================
+     * ESTADO GLOBAL DA APLICAÇÃO
+     * =========================================================================
+     */
+    const state = {
+      events: [],
+      activeEventId: null,
+      appointments: [],
+      selectedSectorId: null,
+      selectedDate: null,
+      selectedTime: null,
+    };
+
+    // Helpers de Formatação
+    const formatCurrency = (val) =>
+      Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    const formatDateBR = (isoDate) => {
+      if (!isoDate) return '';
+      const [y, m, d] = isoDate.split('-');
+      return `${d}/${m}/${y}`;
+    };
+
+    const getDayLabel = (isoDate) => {
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return dt.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+    };
+
+    function getActiveEvent() {
+      return state.events.find(e => e.id === state.activeEventId) || state.events[0];
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'bg-brand-dark text-white border-accent-gold',
+        error: 'bg-red-700 text-white border-red-300',
+        info: 'bg-gray-800 text-white border-gray-500'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-lg shadow-lg border-l-4 text-sm font-medium ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      const modal = document.getElementById('confirmModal');
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalMessage').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cancelBtn = document.getElementById('confirmModalCancel');
+      const okBtn = document.getElementById('confirmModalOk');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        cancelBtn.onclick = null;
+        okBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+    }
+
+    /**
+     * =========================================================================
+     * INICIALIZAÇÃO E RENDERIZAÇÃO
+     * =========================================================================
+     */
+    async function init() {
+      state.events = await ApiService.getEvents();
+      const savedEventId = localStorage.getItem(STORAGE_KEYS.ACTIVE_EVENT_ID);
+      state.activeEventId = state.events.some(e => e.id === savedEventId)
+        ? savedEventId
+        : state.events[0].id;
+
+      state.appointments = await ApiService.getAppointments(state.activeEventId);
+
+      const evt = getActiveEvent();
+      state.selectedSectorId = evt.sectors[0]?.id || null;
+      state.selectedDate = evt.dates[0] || null;
+      state.selectedTime = null;
+
+      bindEvents();
+      renderAll();
+    }
+
+    function renderAll() {
+      renderGlobalEventSelect();
+      renderNavBadge();
+      renderBookingSection();
+      renderAgendaFilters();
+      renderAgendaTable();
+      renderConfigSection();
+    }
+
+    function renderGlobalEventSelect() {
+      const select = document.getElementById('globalEventSelect');
+      select.innerHTML = state.events
+        .map(e => `<option value="${e.id}" class="text-gray-900" ${e.id === state.activeEventId ? 'selected' : ''}>${e.name}</option>`)
+        .join('');
+    }
+
+    function renderNavBadge() {
+      const activeCount = state.appointments.filter(a => a.status !== 'Cancelado').length;
+      document.getElementById('navBadgeCount').textContent = activeCount;
+    }
+
+    /**
+     * =========================================================================
+     * ABA 1: NOVO AGENDAMENTO
+     * =========================================================================
+     */
+    function renderBookingSection() {
+      const evt = getActiveEvent();
+      const sectorContainer = document.getElementById('sectorCardsContainer');
+
+      sectorContainer.innerHTML = evt.sectors.map(s => {
+        const isActive = s.id === state.selectedSectorId;
+        return `
+          <button type="button" data-sector-id="${s.id}"
+            class="sector-card text-left p-4 rounded-xl border-2 transition cursor-pointer flex items-start gap-3 ${isActive ? 'sector-card-active' : 'border-neutral-border bg-white hover:border-brand/50'}">
+            <span class="text-2xl bg-white rounded-lg w-11 h-11 flex items-center justify-center shadow-sm border border-neutral-border shrink-0">${s.icon || '📌'}</span>
+            <div class="min-w-0">
+              <div class="font-bold text-brand-dark text-base truncate">${s.name}</div>
+              <div class="text-xs text-gray-500 mb-1.5">${s.subtitle || ''}</div>
+              <div class="text-[11px] font-semibold text-gray-600">
+                ${s.procedures.length} proc. • ${s.professionals.length} prof. • ${s.rooms.length} sala(s)
+              </div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      sectorContainer.querySelectorAll('.sector-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedSectorId = btn.dataset.sectorId;
+          state.selectedTime = null;
+          renderBookingSection();
+        });
+      });
+
+      const sector = evt.sectors.find(s => s.id === state.selectedSectorId) || evt.sectors[0];
+      const procSelect = document.getElementById('bookingProcedure');
+      const profSelect = document.getElementById('bookingProfessional');
+      const roomSelect = document.getElementById('bookingRoom');
+
+      procSelect.innerHTML = sector.procedures
+        .map(p => `<option value="${p.id}" data-price="${p.price}">${p.name} — ${formatCurrency(p.price)} (${p.duration || 30} min)</option>`)
+        .join('');
+
+      profSelect.innerHTML = sector.professionals
+        .map(p => `<option value="${p.id}">${p.name}</option>`)
+        .join('');
+
+      roomSelect.innerHTML = sector.rooms
+        .map(r => `<option value="${r.id}">${r.name}</option>`)
+        .join('');
+
+      updateDisplayedPrice();
+      renderDateButtons(evt);
+      renderTimeSlots(evt);
+    }
+
+    function updateDisplayedPrice() {
+      const procSelect = document.getElementById('bookingProcedure');
+      const opt = procSelect.options[procSelect.selectedIndex];
+      const price = opt ? Number(opt.dataset.price || 0) : 0;
+      const formatted = formatCurrency(price);
+      document.getElementById('displayPrice').textContent = formatted;
+      document.getElementById('btnSubmitPrice').textContent = formatted;
+    }
+
+    function renderDateButtons(evt) {
+      const container = document.getElementById('dateButtonsContainer');
+      if (!evt.dates.includes(state.selectedDate)) {
+        state.selectedDate = evt.dates[0] || '';
+      }
+      document.getElementById('bookingDate').value = state.selectedDate;
+
+      container.innerHTML = evt.dates.map(d => {
+        const active = d === state.selectedDate;
+        return `
+          <button type="button" data-date="${d}"
+            class="date-btn p-2.5 rounded-lg border text-center transition ${active ? 'bg-brand-dark text-white border-brand-dark font-bold shadow-sm' : 'bg-white text-gray-700 border-neutral-border hover:border-brand'}">
+            <div class="text-[11px] uppercase ${active ? 'text-accent-gold' : 'text-gray-400'}">${getDayLabel(d)}</div>
+            <div class="text-sm">${formatDateBR(d).slice(0, 5)}</div>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.date-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedDate = btn.dataset.date;
+          state.selectedTime = null;
+          document.getElementById('bookingDate').value = state.selectedDate;
+          renderDateButtons(evt);
+          renderTimeSlots(evt);
+        });
+      });
+    }
+
+    function checkSlotConflict(date, time, professionalId, roomId) {
+      const activeBookings = state.appointments.filter(
+        a => a.eventId === state.activeEventId && a.date === date && a.time === time && a.status !== 'Cancelado'
+      );
+      const profConflict = activeBookings.find(a => a.professionalId === professionalId);
+      const roomConflict = activeBookings.find(a => a.roomId === roomId);
+
+      if (profConflict && roomConflict) return 'Profissional e sala ocupados';
+      if (profConflict) return `Profissional ocupado (${profConflict.clientName})`;
+      if (roomConflict) return `Sala ocupada (${roomConflict.clientName})`;
+      return null;
+    }
+
+    function renderTimeSlots(evt) {
+      const container = document.getElementById('timeSlotsContainer');
+      const profId = document.getElementById('bookingProfessional').value;
+      const roomId = document.getElementById('bookingRoom').value;
+      const date = state.selectedDate;
+      const warning = document.getElementById('conflictWarning');
+      warning.classList.add('hidden');
+
+      if (!profId || !roomId || !date) {
+        container.innerHTML = `<p class="text-sm text-gray-500">Selecione profissional, sala e data para ver os horários.</p>`;
+        return;
+      }
+
+      const morning = evt.timeSlots.filter(t => Number(t.split(':')[0]) < 13);
+      const afternoon = evt.timeSlots.filter(t => Number(t.split(':')[0]) >= 13);
+
+      const renderGroup = (title, slots) => `
+        <div class="mb-3 last:mb-0">
+          <div class="text-xs font-bold text-gray-500 uppercase mb-2">${title}</div>
+          <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+            ${slots.map(t => {
+              const conflict = checkSlotConflict(date, t, profId, roomId);
+              const isSelected = state.selectedTime === t && !conflict;
+              if (conflict) {
+                return `
+                  <button type="button" disabled title="${conflict}"
+                    class="slot-btn py-2 px-2 rounded-lg text-xs font-semibold border border-red-200 bg-red-50 text-red-500 line-through">
+                    ${t}
+                  </button>
+                `;
+              }
+              return `
+                <button type="button" data-time="${t}"
+                  class="slot-btn py-2 px-2 rounded-lg text-xs font-bold border ${isSelected ? 'bg-accent-amber text-white border-accent-amber shadow-sm' : 'bg-white text-brand-dark border-brand/40 hover:bg-brand-light'}">
+                  ${t}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      container.innerHTML =
+        (morning.length ? renderGroup('Manhã (10h às 12h)', morning) : '') +
+        (afternoon.length ? renderGroup('Tarde (15h às 18h)', afternoon) : '');
+
+      // Se o horário selecionado virou conflito, limpa seleção
+      if (state.selectedTime && checkSlotConflict(date, state.selectedTime, profId, roomId)) {
+        state.selectedTime = null;
+      }
+      document.getElementById('bookingTime').value = state.selectedTime || '';
+
+      container.querySelectorAll('.slot-btn:not(:disabled)').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedTime = btn.dataset.time;
+          document.getElementById('bookingTime').value = state.selectedTime;
+          renderTimeSlots(evt);
+        });
+      });
+    }
+
+    /**
+     * =========================================================================
+     * ABA 2: AGENDA
+     * =========================================================================
+     */
+    function renderAgendaFilters() {
+      const evt = getActiveEvent();
+      const dateSel = document.getElementById('filterDate');
+      const secSel = document.getElementById('filterSector');
+      const profSel = document.getElementById('filterProfessional');
+
+      const curDate = dateSel.value;
+      const curSec = secSel.value;
+      const curProf = profSel.value;
+
+      dateSel.innerHTML = `<option value="">Todas as datas</option>` +
+        evt.dates.map(d => `<option value="${d}">${formatDateBR(d)} (${getDayLabel(d)})</option>`).join('');
+
+      secSel.innerHTML = `<option value="">Todos os setores</option>` +
+        evt.sectors.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+
+      const allProfs = evt.sectors.flatMap(s => s.professionals.map(p => ({ ...p, sectorName: s.name })));
+      profSel.innerHTML = `<option value="">Todos os profissionais</option>` +
+        allProfs.map(p => `<option value="${p.id}">${p.name} (${p.sectorName})</option>`).join('');
+
+      dateSel.value = curDate;
+      secSel.value = curSec;
+      profSel.value = curProf;
+    }
+
+    function getFilteredAppointments() {
+      const fDate = document.getElementById('filterDate').value;
+      const fSec = document.getElementById('filterSector').value;
+      const fProf = document.getElementById('filterProfessional').value;
+
+      return state.appointments
+        .filter(a => {
+          if (fDate && a.date !== fDate) return false;
+          if (fSec && a.sectorId !== fSec) return false;
+          if (fProf && a.professionalId !== fProf) return false;
+          return true;
+        })
+        .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    }
+
+    function renderAgendaTable() {
+      const list = getFilteredAppointments();
+      const tbody = document.getElementById('appointmentsTableBody');
+
+      const activeList = list.filter(a => a.status !== 'Cancelado');
+      const totalValue = activeList.reduce((acc, a) => acc + Number(a.price || 0), 0);
+      const completedCount = list.filter(a => a.status === 'Realizado').length;
+
+      document.getElementById('summaryCount').textContent = activeList.length;
+      document.getElementById('summaryTotal').textContent = formatCurrency(totalValue);
+      document.getElementById('summaryCompleted').textContent = completedCount;
+
+      if (list.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="px-4 py-10 text-center text-gray-500">
+              Nenhum agendamento encontrado para os filtros selecionados.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      const statusStyles = {
+        'Confirmado': 'bg-brand-light text-brand-dark border-brand/30',
+        'Realizado': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Cancelado': 'bg-red-50 text-red-600 border-red-200 line-through',
+        'Aguardando pagamento': 'bg-amber-50 text-amber-700 border-amber-200'
+      };
+
+      tbody.innerHTML = list.map(a => `
+        <tr class="hover:bg-neutral-bg/50 transition ${a.status === 'Cancelado' ? 'opacity-65' : ''}">
+          <td class="px-4 py-3 whitespace-nowrap">
+            <div class="font-bold text-gray-900">${formatDateBR(a.date)}</div>
+            <div class="text-xs text-brand-dark font-semibold">${a.time}</div>
+          </td>
+          <td class="px-4 py-3">
+            <div class="font-bold text-gray-900">${a.clientName}</div>
+            <div class="text-xs text-gray-500">${a.clientPhone || 'Sem telefone'}</div>
+            ${a.clientNotes ? `<div class="text-[11px] text-amber-700 italic mt-0.5">${a.clientNotes}</div>` : ''}
+          </td>
+          <td class="px-4 py-3 whitespace-nowrap">
+            <div class="font-semibold text-gray-800">${a.sectorName}</div>
+            <div class="text-xs text-gray-500">${a.procedureName}</div>
+          </td>
+          <td class="px-4 py-3 whitespace-nowrap">
+            <div class="font-medium text-gray-800">${a.professionalName}</div>
+            <div class="text-xs text-gray-500">${a.roomName}</div>
+          </td>
+          <td class="px-4 py-3 text-right font-bold text-brand-dark whitespace-nowrap">
+            ${formatCurrency(a.price)}
+          </td>
+          <td class="px-4 py-3 text-center whitespace-nowrap">
+            ${a.paymentConfirmed
+              ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold border bg-emerald-50 text-emerald-700 border-emerald-200">Pago${a.paymentMethod ? ` · ${a.paymentMethod}` : ''}</span>`
+              : `<span class="px-2.5 py-1 rounded-full text-xs font-bold border bg-amber-50 text-amber-700 border-amber-200">Pendente</span>`}
+          </td>
+          <td class="px-4 py-3 text-center whitespace-nowrap">
+            <span class="px-2.5 py-1 rounded-full text-xs font-bold border ${!a.paymentConfirmed ? statusStyles['Aguardando pagamento'] : (statusStyles[a.status] || statusStyles['Confirmado'])}">
+              ${!a.paymentConfirmed ? 'Aguardando pagamento' : a.status}
+            </span>
+          </td>
+          <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+            ${!a.paymentConfirmed ? `
+            <button data-action="payment" data-id="${a.id}" title="Confirmar pagamento"
+              class="px-2 py-1 rounded text-xs font-bold bg-accent-soft text-amber-900 border border-accent-amber hover:bg-accent-gold">
+              $ Pago
+            </button>` : ''}
+            <button data-action="status" data-id="${a.id}" data-status="Realizado" title="Marcar como Realizado"
+              class="px-2 py-1 rounded text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100">
+              ✓
+            </button>
+            <button data-action="status" data-id="${a.id}" data-status="Confirmado" title="Marcar como Confirmado"
+              class="px-2 py-1 rounded text-xs font-bold bg-brand-light text-brand-dark border border-brand/30 hover:bg-brand hover:text-white">
+              ↻
+            </button>
+            <button data-action="delete" data-id="${a.id}" title="Excluir agendamento"
+              class="px-2 py-1 rounded text-xs font-bold bg-red-50 text-red-600 border border-red-200 hover:bg-red-100">
+              ✕
+            </button>
+          </td>
+        </tr>
+      `).join('');
+
+      tbody.querySelectorAll('button[data-action="status"]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const updated = await ApiService.updateAppointmentStatus(btn.dataset.id, btn.dataset.status);
+          if (!updated) {
+            showToast('Confirme o pagamento antes de confirmar ou realizar este agendamento.', 'error');
+            return;
+          }
+          state.appointments = await ApiService.getAppointments(state.activeEventId);
+          renderNavBadge();
+          renderAgendaTable();
+          renderTimeSlots(getActiveEvent());
+          showToast(`Status atualizado para "${btn.dataset.status}".`);
+        });
+      });
+
+      tbody.querySelectorAll('button[data-action="payment"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const appointment = list.find(a => a.id === btn.dataset.id);
+          openConfirmModal(
+            'Confirmar pagamento',
+            `Confirmar o pagamento deste agendamento${appointment?.paymentMethod ? ` (${appointment.paymentMethod})` : ''}?`,
+            async () => {
+              await ApiService.confirmAppointmentPayment(btn.dataset.id, appointment?.paymentMethod);
+              state.appointments = await ApiService.getAppointments(state.activeEventId);
+              renderNavBadge();
+              renderAgendaTable();
+              renderTimeSlots(getActiveEvent());
+              showToast('Pagamento confirmado. Agendamento confirmado.');
+            }
+          );
+        });
+      });
+
+      tbody.querySelectorAll('button[data-action="delete"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openConfirmModal(
+            'Excluir Agendamento',
+            'Tem certeza que deseja excluir este agendamento? O horário ficará livre novamente.',
+            async () => {
+              await ApiService.deleteAppointment(btn.dataset.id);
+              state.appointments = await ApiService.getAppointments(state.activeEventId);
+              renderNavBadge();
+              renderAgendaTable();
+              renderTimeSlots(getActiveEvent());
+              showToast('Agendamento excluído com sucesso.', 'info');
+            }
+          );
+        });
+      });
+    }
+
+    /**
+     * =========================================================================
+     * ABA 3: EVENTOS & CONFIGURAÇÃO
+     * =========================================================================
+     */
+    function renderConfigSection() {
+      const evt = getActiveEvent();
+      document.getElementById('configEventTitle').textContent = evt.name;
+      document.getElementById('configEventDates').innerHTML = evt.dates
+        .map(d => `<span class="px-2 py-1 rounded bg-brand-light text-brand-dark text-xs font-bold border border-brand/20">${formatDateBR(d)}</span>`)
+        .join('');
+
+      const sectorOptions = evt.sectors.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+      document.getElementById('addProfSector').innerHTML = sectorOptions;
+      document.getElementById('addRoomSector').innerHTML = sectorOptions;
+      document.getElementById('addProcSector').innerHTML = sectorOptions;
+
+      document.getElementById('configSectorsList').innerHTML = evt.sectors.map(s => `
+        <div class="border border-neutral-border rounded-xl p-4 bg-white">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="text-xl">${s.icon || '📌'}</span>
+            <h4 class="font-bold text-brand-dark">${s.name}</h4>
+            <span class="text-xs text-gray-500">(${s.subtitle || ''})</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <div>
+              <div class="font-bold text-gray-600 mb-1">Procedimentos</div>
+              <ul class="space-y-1">
+                ${s.procedures.map(p => `<li class="flex justify-between bg-neutral-bg px-2 py-1 rounded"><span>${p.name}</span><span class="font-bold text-brand-dark">${formatCurrency(p.price)}</span></li>`).join('')}
+              </ul>
+            </div>
+            <div>
+              <div class="font-bold text-gray-600 mb-1">Profissionais</div>
+              <ul class="space-y-1">
+                ${s.professionals.map(p => `<li class="bg-neutral-bg px-2 py-1 rounded">${p.name}</li>`).join('')}
+              </ul>
+            </div>
+            <div>
+              <div class="font-bold text-gray-600 mb-1">Salas / Locais</div>
+              <ul class="space-y-1">
+                ${s.rooms.map(r => `<li class="bg-neutral-bg px-2 py-1 rounded">${r.name}</li>`).join('')}
+              </ul>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /**
+     * =========================================================================
+     * EVENT LISTENERS E EXPORTAÇÃO
+     * =========================================================================
+     */
+    function downloadFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function bindEvents() {
+      // Navegação por abas
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('tab-active'));
+          btn.classList.add('tab-active');
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+          document.getElementById(`tab-${btn.dataset.tab}`).classList.remove('hidden');
+        });
+      });
+
+      // Troca de Evento Global
+      document.getElementById('globalEventSelect').addEventListener('change', async (e) => {
+        state.activeEventId = e.target.value;
+        localStorage.setItem(STORAGE_KEYS.ACTIVE_EVENT_ID, state.activeEventId);
+        state.appointments = await ApiService.getAppointments(state.activeEventId);
+        const evt = getActiveEvent();
+        state.selectedSectorId = evt.sectors[0]?.id || null;
+        state.selectedDate = evt.dates[0] || null;
+        state.selectedTime = null;
+        renderAll();
+        showToast(`Evento alterado para "${evt.name}".`, 'info');
+      });
+
+      // Mudanças no formulário de agendamento
+      document.getElementById('bookingProcedure').addEventListener('change', updateDisplayedPrice);
+      document.getElementById('bookingProfessional').addEventListener('change', () => renderTimeSlots(getActiveEvent()));
+      document.getElementById('bookingRoom').addEventListener('change', () => renderTimeSlots(getActiveEvent()));
+
+      document.getElementById('btnClearForm').addEventListener('click', () => {
+        document.getElementById('bookingForm').reset();
+        state.selectedTime = null;
+        renderBookingSection();
+      });
+
+      // Envio do agendamento
+      document.getElementById('bookingForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const evt = getActiveEvent();
+        const sector = evt.sectors.find(s => s.id === state.selectedSectorId);
+        const procId = document.getElementById('bookingProcedure').value;
+        const profId = document.getElementById('bookingProfessional').value;
+        const roomId = document.getElementById('bookingRoom').value;
+        const date = document.getElementById('bookingDate').value;
+        const time = document.getElementById('bookingTime').value;
+        const clientName = document.getElementById('clientName').value.trim();
+        const clientPhone = document.getElementById('clientPhone').value.trim();
+        const clientNotes = document.getElementById('clientNotes').value.trim();
+        const paymentMethod = document.getElementById('paymentMethod').value;
+        const paymentConfirmed = document.getElementById('paymentConfirmed').checked;
+        const warning = document.getElementById('conflictWarning');
+
+        if (!time) {
+          warning.textContent = 'Por favor, selecione um horário disponível.';
+          warning.classList.remove('hidden');
+          return;
+        }
+
+        const conflict = checkSlotConflict(date, time, profId, roomId);
+        if (conflict) {
+          warning.textContent = `Conflito detectado: ${conflict}. Escolha outro horário.`;
+          warning.classList.remove('hidden');
+          return;
+        }
+
+        if (!paymentMethod || !paymentConfirmed) {
+          warning.textContent = 'Selecione a forma de pagamento e confirme que o pagamento foi realizado.';
+          warning.classList.remove('hidden');
+          return;
+        }
+
+        const proc = sector.procedures.find(p => p.id === procId);
+        const prof = sector.professionals.find(p => p.id === profId);
+        const room = sector.rooms.find(r => r.id === roomId);
+
+        await ApiService.saveAppointment({
+          eventId: evt.id,
+          eventName: evt.name,
+          sectorId: sector.id,
+          sectorName: sector.name,
+          procedureId: proc.id,
+          procedureName: proc.name,
+          price: proc.price,
+          professionalId: prof.id,
+          professionalName: prof.name,
+          roomId: room.id,
+          roomName: room.name,
+          date,
+          time,
+          clientName,
+          clientPhone,
+          clientNotes,
+          paymentMethod,
+          paymentConfirmed,
+          paymentConfirmedAt: new Date().toISOString()
+        });
+
+        state.appointments = await ApiService.getAppointments(state.activeEventId);
+        state.selectedTime = null;
+        document.getElementById('clientName').value = '';
+        document.getElementById('clientPhone').value = '';
+        document.getElementById('clientNotes').value = '';
+        warning.classList.add('hidden');
+
+        renderNavBadge();
+        renderTimeSlots(evt);
+        renderAgendaTable();
+        showToast(`Agendamento confirmado para ${clientName} às ${time}!`);
+      });
+
+      // Filtros da Agenda
+      ['filterDate', 'filterSector', 'filterProfessional'].forEach(id => {
+        document.getElementById(id).addEventListener('change', renderAgendaTable);
+      });
+
+      // Exportações
+      document.getElementById('btnExportJSON').addEventListener('click', () => {
+        const list = getFilteredAppointments();
+        downloadFile(JSON.stringify(list, null, 2), `agendamentos-${state.activeEventId}.json`, 'application/json');
+        showToast('Arquivo JSON exportado!');
+      });
+
+      document.getElementById('btnExportCSV').addEventListener('click', () => {
+        const list = getFilteredAppointments();
+        const header = ['Data', 'Hora', 'Setor', 'Procedimento', 'Valor', 'Profissional', 'Sala', 'Cliente', 'Telefone', 'Pagamento', 'Forma de pagamento', 'Status', 'Observacoes'];
+        const rows = list.map(a => [
+          formatDateBR(a.date), a.time, a.sectorName, a.procedureName, a.price,
+          a.professionalName, a.roomName, a.clientName, a.clientPhone || '',
+          a.paymentConfirmed ? 'Pago' : 'Pendente', a.paymentMethod || '', a.status, (a.clientNotes || '').replace(/;/g, ',')
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(';'));
+        downloadFile('\uFEFF' + [header.join(';'), ...rows].join('\n'), `agendamentos-${state.activeEventId}.csv`, 'text/csv;charset=utf-8;');
+        showToast('Arquivo CSV exportado!');
+      });
+
+      // Novo Evento
+      document.getElementById('newEventForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = document.getElementById('newEventName').value.trim();
+        const datesRaw = document.getElementById('newEventDates').value;
+        const dates = datesRaw.split(',').map(d => d.trim()).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d));
+
+        if (!dates.length) {
+          showToast('Informe ao menos uma data no formato YYYY-MM-DD.', 'error');
+          return;
+        }
+
+        const newEvent = {
+          id: 'evt-' + Date.now(),
+          name,
+          dates,
+          timeSlots: [...DEFAULT_TIME_SLOTS],
+          sectors: createDefaultSectors()
+        };
+
+        state.events.push(newEvent);
+        await ApiService.saveEvents(state.events);
+        state.activeEventId = newEvent.id;
+        localStorage.setItem(STORAGE_KEYS.ACTIVE_EVENT_ID, state.activeEventId);
+        state.appointments = [];
+        state.selectedSectorId = newEvent.sectors[0].id;
+        state.selectedDate = newEvent.dates[0];
+        e.target.reset();
+        renderAll();
+        showToast(`Evento "${name}" criado com sucesso!`);
+      });
+
+      // Adicionar Profissional
+      document.getElementById('addProfForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const evt = getActiveEvent();
+        const sec = evt.sectors.find(s => s.id === document.getElementById('addProfSector').value);
+        const name = document.getElementById('addProfName').value.trim();
+        sec.professionals.push({ id: 'prof-' + Date.now(), name });
+        await ApiService.saveEvents(state.events);
+        e.target.reset();
+        renderAll();
+        showToast(`Profissional "${name}" adicionado!`);
+      });
+
+      // Adicionar Sala
+      document.getElementById('addRoomForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const evt = getActiveEvent();
+        const sec = evt.sectors.find(s => s.id === document.getElementById('addRoomSector').value);
+        const name = document.getElementById('addRoomName').value.trim();
+        sec.rooms.push({ id: 'room-' + Date.now(), name });
+        await ApiService.saveEvents(state.events);
+        e.target.reset();
+        renderAll();
+        showToast(`Sala "${name}" adicionada!`);
+      });
+
+      // Adicionar Procedimento
+      document.getElementById('addProcForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const evt = getActiveEvent();
+        const sec = evt.sectors.find(s => s.id === document.getElementById('addProcSector').value);
+        const name = document.getElementById('addProcName').value.trim();
+        const price = Number(document.getElementById('addProcPrice').value || 0);
+        sec.procedures.push({ id: 'proc-' + Date.now(), name, price, duration: 30 });
+        await ApiService.saveEvents(state.events);
+        e.target.reset();
+        renderAll();
+        showToast(`Procedimento "${name}" adicionado!`);
+      });
+
+      // Resetar Dados
+      document.getElementById('btnResetDemoData').addEventListener('click', () => {
+        openConfirmModal(
+          'Resetar Dados de Exemplo',
+          'Isso restaurará o evento inicial "Ano Novo" e apagará os agendamentos salvos localmente. Deseja continuar?',
+          async () => {
+            state.events = await ApiService.resetAllData();
+            state.activeEventId = state.events[0].id;
+            state.appointments = [];
+            state.selectedSectorId = state.events[0].sectors[0].id;
+            state.selectedDate = state.events[0].dates[0];
+            state.selectedTime = null;
+            renderAll();
+            showToast('Dados de exemplo restaurados!', 'info');
+          }
+        );
+      });
+    }
+
+    // Inicia quando o DOM estiver pronto
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
