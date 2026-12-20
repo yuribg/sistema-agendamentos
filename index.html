@@ -138,85 +138,92 @@
           </div>
         </div>
 
-        <form id="bookingForm" class="space-y-6">
-          <!-- Passo 1: Evento & Setor -->
-          <div>
-            <label class="block text-sm font-bold text-gray-700 mb-2.5">1. Escolha o Setor de Atendimento</label>
-            <div id="sectorCardsContainer" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <!-- Cartões de setor gerados via JS -->
-            </div>
-          </div>
-
-          <!-- Passo 2: Procedimento, Profissional e Sala -->
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-neutral-bg/60 p-4 rounded-xl border border-neutral-border">
-            <div>
-              <label for="bookingProcedure" class="block text-sm font-bold text-gray-700 mb-1.5">2. Procedimento</label>
-              <select id="bookingProcedure" required class="w-full rounded-lg border border-neutral-border bg-white px-3 py-2.5 text-sm focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none">
-                <option value="">Selecione o setor primeiro</option>
-              </select>
-            </div>
-
-            <div>
-              <label for="bookingProfessional" class="block text-sm font-bold text-gray-700 mb-1.5">3. Profissional</label>
-              <select id="bookingProfessional" required class="w-full rounded-lg border border-neutral-border bg-white px-3 py-2.5 text-sm focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none">
-                <option value="">Selecione o setor primeiro</option>
-              </select>
-            </div>
-
-            <div>
-              <label for="bookingRoom" class="block text-sm font-bold text-gray-700 mb-1.5">4. Sala / Local</label>
-              <select id="bookingRoom" required class="w-full rounded-lg border border-neutral-border bg-white px-3 py-2.5 text-sm focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none">
-                <option value="">Selecione o setor primeiro</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Passo 3: Data e Grade de Horários -->
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div class="lg:col-span-4 space-y-2">
-              <label class="block text-sm font-bold text-gray-700">5. Data do Atendimento</label>
-              <div id="dateButtonsContainer" class="grid grid-cols-2 gap-2">
-                <!-- Botões de data gerados via JS -->
+        <form id="bookingForm" class="space-y-3">
+          <details id="bookingStep1" class="booking-step border border-neutral-border rounded-xl bg-white overflow-hidden" open>
+            <summary class="px-4 py-3 font-bold text-brand-dark cursor-pointer select-none">1. Escolha o Setor de Atendimento</summary>
+            <div class="px-4 pb-4">
+              <div id="sectorCardsContainer" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Cartões de setor gerados via JS -->
               </div>
-              <input type="hidden" id="bookingDate" required />
             </div>
+          </details>
 
-            <div class="lg:col-span-8 space-y-2">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <label class="block text-sm font-bold text-gray-700">6. Horário Disponível (30 min)</label>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <details id="bookingStep2" class="booking-step border border-neutral-border rounded-xl bg-white overflow-hidden">
+              <summary class="px-4 py-3 font-bold text-brand-dark cursor-pointer select-none">2. Procedimento</summary>
+              <div class="px-4 pb-4">
+                <select id="bookingProcedure" required class="w-full rounded-lg border border-neutral-border bg-white px-3 py-2.5 text-sm focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none">
+                  <option value="">Selecione o procedimento</option>
+                </select>
+              </div>
+            </details>
+
+            <details id="bookingStep3" class="booking-step border border-neutral-border rounded-xl bg-white overflow-hidden">
+              <summary class="px-4 py-3 font-bold text-brand-dark cursor-pointer select-none">3. Profissional</summary>
+              <div class="px-4 pb-4">
+                <select id="bookingProfessional" required class="w-full rounded-lg border border-neutral-border bg-white px-3 py-2.5 text-sm focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none">
+                  <option value="">Selecione o profissional</option>
+                </select>
+              </div>
+            </details>
+
+            <details id="bookingStep4" class="booking-step border border-neutral-border rounded-xl bg-white overflow-hidden">
+              <summary class="px-4 py-3 font-bold text-brand-dark cursor-pointer select-none">4. Sala / Local</summary>
+              <div class="px-4 pb-4">
+                <select id="bookingRoom" required class="w-full rounded-lg border border-neutral-border bg-white px-3 py-2.5 text-sm focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none">
+                  <option value="">Selecione a sala / local</option>
+                </select>
+              </div>
+            </details>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+            <details id="bookingStep5" class="booking-step lg:col-span-4 border border-neutral-border rounded-xl bg-white overflow-hidden">
+              <summary class="px-4 py-3 font-bold text-brand-dark cursor-pointer select-none">5. Data do Atendimento</summary>
+              <div class="px-4 pb-4">
+                <div id="dateButtonsContainer" class="grid grid-cols-2 gap-2">
+                  <!-- Botões de data gerados via JS -->
+                </div>
+                <input type="hidden" id="bookingDate" required />
+              </div>
+            </details>
+
+            <details id="bookingStep6" class="booking-step lg:col-span-8 border border-neutral-border rounded-xl bg-white overflow-hidden">
+              <summary class="px-4 py-3 font-bold text-brand-dark cursor-pointer select-none">6. Horário Disponível (30 min)</summary>
+              <div class="px-4 pb-4 space-y-2">
                 <div class="flex items-center gap-3 text-xs text-gray-500">
                   <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-brand inline-block"></span> Livre</span>
                   <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-400 inline-block"></span> Ocupado</span>
                   <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-accent-amber inline-block"></span> Selecionado</span>
                 </div>
+                <div id="timeSlotsContainer" class="bg-neutral-bg/60 p-4 rounded-xl border border-neutral-border min-h-[112px]">
+                  <p class="text-sm text-gray-500">Selecione uma data para visualizar os horários.</p>
+                </div>
+                <input type="hidden" id="bookingTime" required />
               </div>
-              <div id="timeSlotsContainer" class="bg-neutral-bg/60 p-4 rounded-xl border border-neutral-border min-h-[112px]">
-                <p class="text-sm text-gray-500">Selecione um setor, profissional, sala e data para visualizar os horários.</p>
-              </div>
-              <input type="hidden" id="bookingTime" required />
-            </div>
+            </details>
           </div>
 
-          <!-- Passo 4: Dados do Cliente -->
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-neutral-border pt-5">
-            <div>
-              <label for="clientName" class="block text-sm font-bold text-gray-700 mb-1.5">Nome do Cliente *</label>
-              <input type="text" id="clientName" required placeholder="Ex.: Maria Oliveira" class="w-full rounded-lg border border-neutral-border px-3 py-2.5 text-sm focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none" />
-            </div>
-            <div>
-              <label for="clientPhone" class="block text-sm font-bold text-gray-700 mb-1.5">Telefone / WhatsApp</label>
-              <input type="tel" id="clientPhone" placeholder="(61) 99999-9999" class="w-full rounded-lg border border-neutral-border px-3 py-2.5 text-sm focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none" />
-            </div>
-            <div>
-              <label for="clientNotes" class="block text-sm font-bold text-gray-700 mb-1.5">Observações</label>
-              <input type="text" id="clientNotes" placeholder="Opcional (ex.: alergias, preferência)" class="w-full rounded-lg border border-neutral-border px-3 py-2.5 text-sm focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none" />
-            </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <details id="bookingStep7" class="booking-step border border-neutral-border rounded-xl bg-white overflow-hidden">
+              <summary class="px-4 py-3 font-bold text-brand-dark cursor-pointer select-none">7. Nome do Cliente</summary>
+              <div class="px-4 pb-4">
+                <input type="text" id="clientName" required placeholder="Ex.: Maria Oliveira" class="w-full rounded-lg border border-neutral-border px-3 py-2.5 text-sm focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none" />
+                <input type="text" id="clientNotes" placeholder="Observações (opcional)" class="w-full mt-3 rounded-lg border border-neutral-border px-3 py-2.5 text-sm focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none" />
+              </div>
+            </details>
+
+            <details id="bookingStep8" class="booking-step border border-neutral-border rounded-xl bg-white overflow-hidden">
+              <summary class="px-4 py-3 font-bold text-brand-dark cursor-pointer select-none">8. Telefone / WhatsApp</summary>
+              <div class="px-4 pb-4">
+                <input type="tel" id="clientPhone" required placeholder="(61) 99999-9999" class="w-full rounded-lg border border-neutral-border px-3 py-2.5 text-sm focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none" />
+              </div>
+            </details>
           </div>
 
-          <!-- Confirmação de pagamento -->
-          <div class="border-t border-neutral-border pt-5">
-            <h3 class="text-sm font-bold text-gray-700 mb-3">Confirmação de Pagamento</h3>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+          <details id="bookingStep9" class="booking-step border border-neutral-border rounded-xl bg-white overflow-hidden">
+            <summary class="px-4 py-3 font-bold text-brand-dark cursor-pointer select-none">9. Confirmação de Pagamento</summary>
+            <div class="px-4 pb-4 grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
               <div>
                 <label for="paymentMethod" class="block text-sm font-bold text-gray-700 mb-1.5">Forma de pagamento *</label>
                 <select id="paymentMethod" required class="w-full rounded-lg border border-neutral-border bg-white px-3 py-2.5 text-sm focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none">
@@ -229,10 +236,10 @@
               </div>
               <label class="flex items-start gap-3 rounded-lg border border-accent-gold/60 bg-accent-soft px-4 py-3 cursor-pointer">
                 <input type="checkbox" id="paymentConfirmed" required class="mt-0.5 h-4 w-4 accent-brand-dark" />
-                <span class="text-sm font-semibold text-gray-700">Confirmo que o pagamento foi realizado. O agendamento só será confirmado após esta confirmação.</span>
+                <span class="text-sm font-semibold text-gray-700">Confirmo que o pagamento foi realizado. (Obrigatório para agendar)</span>
               </label>
             </div>
-          </div>
+          </details>
 
           <!-- Ações -->
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
@@ -703,8 +710,8 @@
       state.appointments = await ApiService.getAppointments(state.activeEventId);
 
       const evt = getActiveEvent();
-      state.selectedSectorId = evt.sectors[0]?.id || null;
-      state.selectedDate = evt.dates[0] || null;
+      state.selectedSectorId = null;
+      state.selectedDate = null;
       state.selectedTime = null;
 
       bindEvents();
@@ -766,27 +773,90 @@
         });
       });
 
-      const sector = evt.sectors.find(s => s.id === state.selectedSectorId) || evt.sectors[0];
+      const sector = evt.sectors.find(s => s.id === state.selectedSectorId);
       const procSelect = document.getElementById('bookingProcedure');
       const profSelect = document.getElementById('bookingProfessional');
       const roomSelect = document.getElementById('bookingRoom');
 
-      procSelect.innerHTML = sector.procedures
+      if (!sector) {
+        procSelect.innerHTML = '<option value="">Selecione o procedimento</option>';
+        profSelect.innerHTML = '<option value="">Selecione o profissional</option>';
+        roomSelect.innerHTML = '<option value="">Selecione a sala / local</option>';
+        procSelect.value = '';
+        profSelect.value = '';
+        roomSelect.value = '';
+        configureBookingAccordions();
+        return;
+      }
+
+      procSelect.innerHTML = '<option value="">Selecione o procedimento</option>' + sector.procedures
         .map(p => `<option value="${p.id}" data-price="${p.price}">${p.name} — ${formatCurrency(p.price)} (${p.duration || 30} min)</option>`)
         .join('');
 
-      profSelect.innerHTML = sector.professionals
+      profSelect.innerHTML = '<option value="">Selecione o profissional</option>' + sector.professionals
         .map(p => `<option value="${p.id}">${p.name}</option>`)
         .join('');
 
-      roomSelect.innerHTML = sector.rooms
+      roomSelect.innerHTML = '<option value="">Selecione a sala / local</option>' + sector.rooms
         .map(r => `<option value="${r.id}">${r.name}</option>`)
         .join('');
 
       updateDisplayedPrice();
       renderDateButtons(evt);
       renderTimeSlots(evt);
+      configureBookingAccordions();
     }
+
+    const manuallyOpenedBookingSteps = new Set();
+
+    function configureBookingAccordions() {
+      const sectorDone = !!state.selectedSectorId;
+      const procedureDone = !!document.getElementById('bookingProcedure').value;
+      const professionalDone = !!document.getElementById('bookingProfessional').value;
+      const roomDone = !!document.getElementById('bookingRoom').value;
+      const resourcesDone = sectorDone && procedureDone && professionalDone && roomDone;
+      const dateDone = !!document.getElementById('bookingDate').value;
+      const timeDone = !!document.getElementById('bookingTime').value;
+      const scheduleDone = resourcesDone && dateDone && timeDone;
+      const nameDone = !!document.getElementById('clientName').value.trim();
+      const phoneDone = !!document.getElementById('clientPhone').value.trim();
+      const paymentDone = !!document.getElementById('paymentMethod').value && document.getElementById('paymentConfirmed').checked;
+
+      const states = [
+        { id: 'bookingStep1', visible: true, released: true, done: sectorDone, openWhenReleased: !sectorDone },
+        { id: 'bookingStep2', visible: sectorDone, released: sectorDone, done: procedureDone, openWhenReleased: !procedureDone },
+        { id: 'bookingStep3', visible: sectorDone, released: sectorDone, done: professionalDone, openWhenReleased: !professionalDone },
+        { id: 'bookingStep4', visible: sectorDone, released: sectorDone, done: roomDone, openWhenReleased: !roomDone },
+        { id: 'bookingStep5', visible: resourcesDone, released: resourcesDone, done: dateDone, openWhenReleased: !dateDone },
+        { id: 'bookingStep6', visible: resourcesDone, released: resourcesDone, done: timeDone, openWhenReleased: !timeDone },
+        { id: 'bookingStep7', visible: scheduleDone, released: scheduleDone, done: nameDone, openWhenReleased: !nameDone },
+        { id: 'bookingStep8', visible: scheduleDone, released: scheduleDone, done: phoneDone, openWhenReleased: !phoneDone },
+        { id: 'bookingStep9', visible: nameDone && phoneDone && scheduleDone, released: nameDone && phoneDone && scheduleDone, done: paymentDone, openWhenReleased: !paymentDone }
+      ];
+
+      states.forEach(step => {
+        const el = document.getElementById(step.id);
+        el.hidden = !step.visible;
+        if (!step.visible) {
+          el.open = false;
+          return;
+        }
+        if (manuallyOpenedBookingSteps.has(step.id)) {
+          el.open = true;
+        } else if (step.done) {
+          el.open = false;
+        } else {
+          el.open = step.openWhenReleased;
+        }
+      });
+    }
+
+    document.querySelectorAll('.booking-step').forEach(step => {
+      step.addEventListener('toggle', () => {
+        if (step.open) manuallyOpenedBookingSteps.add(step.id);
+        else manuallyOpenedBookingSteps.delete(step.id);
+      });
+    });
 
     function updateDisplayedPrice() {
       const procSelect = document.getElementById('bookingProcedure');
@@ -799,10 +869,8 @@
 
     function renderDateButtons(evt) {
       const container = document.getElementById('dateButtonsContainer');
-      if (!evt.dates.includes(state.selectedDate)) {
-        state.selectedDate = evt.dates[0] || '';
-      }
-      document.getElementById('bookingDate').value = state.selectedDate;
+      if (!evt.dates.includes(state.selectedDate)) state.selectedDate = null;
+      document.getElementById('bookingDate').value = state.selectedDate || '';
 
       container.innerHTML = evt.dates.map(d => {
         const active = d === state.selectedDate;
@@ -822,6 +890,7 @@
           document.getElementById('bookingDate').value = state.selectedDate;
           renderDateButtons(evt);
           renderTimeSlots(evt);
+          configureBookingAccordions();
         });
       });
     }
@@ -849,6 +918,7 @@
 
       if (!profId || !roomId || !date) {
         container.innerHTML = `<p class="text-sm text-gray-500">Selecione profissional, sala e data para ver os horários.</p>`;
+        configureBookingAccordions();
         return;
       }
 
@@ -896,8 +966,10 @@
           state.selectedTime = btn.dataset.time;
           document.getElementById('bookingTime').value = state.selectedTime;
           renderTimeSlots(evt);
+          configureBookingAccordions();
         });
       });
+      configureBookingAccordions();
     }
 
     /**
@@ -1162,21 +1234,43 @@
         localStorage.setItem(STORAGE_KEYS.ACTIVE_EVENT_ID, state.activeEventId);
         state.appointments = await ApiService.getAppointments(state.activeEventId);
         const evt = getActiveEvent();
-        state.selectedSectorId = evt.sectors[0]?.id || null;
-        state.selectedDate = evt.dates[0] || null;
+        state.selectedSectorId = null;
+        state.selectedDate = null;
         state.selectedTime = null;
         renderAll();
         showToast(`Evento alterado para "${evt.name}".`, 'info');
       });
 
       // Mudanças no formulário de agendamento
-      document.getElementById('bookingProcedure').addEventListener('change', updateDisplayedPrice);
-      document.getElementById('bookingProfessional').addEventListener('change', () => renderTimeSlots(getActiveEvent()));
-      document.getElementById('bookingRoom').addEventListener('change', () => renderTimeSlots(getActiveEvent()));
+      document.getElementById('bookingProcedure').addEventListener('change', () => {
+        updateDisplayedPrice();
+        configureBookingAccordions();
+      });
+      document.getElementById('bookingProfessional').addEventListener('change', () => {
+        state.selectedTime = null;
+        document.getElementById('bookingTime').value = '';
+        renderTimeSlots(getActiveEvent());
+        configureBookingAccordions();
+      });
+      document.getElementById('bookingRoom').addEventListener('change', () => {
+        state.selectedTime = null;
+        document.getElementById('bookingTime').value = '';
+        renderTimeSlots(getActiveEvent());
+        configureBookingAccordions();
+      });
+      ['clientName', 'clientPhone', 'paymentMethod'].forEach(id => {
+        document.getElementById(id).addEventListener('input', configureBookingAccordions);
+        document.getElementById(id).addEventListener('change', configureBookingAccordions);
+      });
+      document.getElementById('paymentConfirmed').addEventListener('change', configureBookingAccordions);
 
       document.getElementById('btnClearForm').addEventListener('click', () => {
         document.getElementById('bookingForm').reset();
         state.selectedTime = null;
+        state.selectedDate = null;
+        state.selectedSectorId = null;
+        document.getElementById('bookingDate').value = '';
+        document.getElementById('bookingTime').value = '';
         renderBookingSection();
       });
 
@@ -1304,8 +1398,9 @@
         state.activeEventId = newEvent.id;
         localStorage.setItem(STORAGE_KEYS.ACTIVE_EVENT_ID, state.activeEventId);
         state.appointments = [];
-        state.selectedSectorId = newEvent.sectors[0].id;
-        state.selectedDate = newEvent.dates[0];
+        state.selectedSectorId = null;
+        state.selectedDate = null;
+        state.selectedTime = null;
         e.target.reset();
         renderAll();
         showToast(`Evento "${name}" criado com sucesso!`);
@@ -1360,8 +1455,8 @@
             state.events = await ApiService.resetAllData();
             state.activeEventId = state.events[0].id;
             state.appointments = [];
-            state.selectedSectorId = state.events[0].sectors[0].id;
-            state.selectedDate = state.events[0].dates[0];
+            state.selectedSectorId = null;
+            state.selectedDate = null;
             state.selectedTime = null;
             renderAll();
             showToast('Dados de exemplo restaurados!', 'info');
